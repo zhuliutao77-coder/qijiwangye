@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游戏公告多栏目管理</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #4a6fdc;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        button {
+            background-color: #4a6fdc;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background-color: #3a5fc8;
+        }
+        .success-tip {
+            color: #28a745;
+            margin-top: 10px;
+            display: none;
+        }
+        .preview-box {
+            margin-top: 10px;
+            padding: 10px;
+            border: 1px dashed #ddd;
+            border-radius: 4px;
+            display: none;
+        }
+        .preview-img {
+            max-width: 200px;
+            max-height: 200px;
+            margin-top: 5px;
+            margin-right: 10px;
+        }
+        .file-name-tip {
+            color: #888;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        /* 轮播图上传区域样式 */
+        .carousel-upload-section {
+            border: 2px dashed #4a6fdc;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .carousel-upload-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #4a6fdc;
+            margin-bottom: 15px;
+        }
+        .carousel-img-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .carousel-img-item {
+            position: relative;
+        }
+        .delete-img-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background-color: red;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            padding: 0;
+            font-size: 12px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>游戏公告多栏目管理</h2>
+
+        <!-- 新增：服务器公告轮播图上传区域 -->
+        <div class="carousel-upload-section">
+            <div class="carousel-upload-title">服务器公告轮播图管理（最多5张）</div>
+            <div class="form-group">
+                <label for="carouselImg">上传轮播图片</label>
+                <div style="margin-bottom: 10px;">
+                    <input type="file" id="carouselImg" accept="image/png,image/jpg,image/jpeg,image/gif" multiple>
+                    <div style="font-size: 12px; color: #888; margin-top: 5px;">或</div>
+                    <div style="margin-top: 5px; display: flex; gap: 10px; align-items: center;">
+                        <input type="file" id="browserCarouselImg" accept="image/png,image/jpg,image/jpeg,image/gif">
+                        <button type="button" id="uploadCarouselBtn" style="padding: 6px 12px; font-size: 14px;">上传到服务器并添加</button>
+                    </div>
+                </div>
+                <div class="file-name-tip">支持多选，最多上传5张，建议尺寸800*600</div>
+            </div>
+            <button type="button" id="saveCarouselBtn">保存轮播图</button>
+            <div class="success-tip" id="carouselSuccessTip">轮播图保存成功！</div>
+            <div class="success-tip" style="color: #dc3545; display: none; margin-top: 10px;" id="carouselUploadErrorTip"></div>
+            
+            <!-- 轮播图预览区域 -->
+            <div class="carousel-img-list" id="carouselImgList">
+                <!-- 预览图片会动态渲染在这里 -->
+            </div>
+        </div>
+
+        <!-- 原有公告发布表单（保持不变） -->
+        <form id="announcementForm">
+            <div class="form-group">
+                <label for="columnType">选择栏目</label>
+                <select id="columnType" required>
+                    <option value="">请选择栏目</option>
+                    <option value="serverNotice">服务器公告</option>
+                    <option value="mallPatch">X商城补丁更新</option>
+                    <option value="clientUpdate">客户端更新</option>
+                    <option value="pending1">待定1</option>
+                    <option value="pending2">待定2</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="title">公告标题</label>
+                <input type="text" id="title" required placeholder="请输入公告标题">
+            </div>
+
+            <div class="form-group">
+                <label for="date">发布时间（自动同步系统时间）</label>
+                <input type="datetime-local" id="date" required>
+            </div>
+
+            <div class="form-group">
+                <label for="content">公告内容</label>
+                <textarea id="content" required placeholder="请输入公告内容"></textarea>
+            </div>
+
+            <div class="form-group" id="imgUploadGroup">
+                <label for="noticeImg">选择公告图片（仅服务器公告需上传）</label>
+                <div style="margin-bottom: 10px;">
+                    <input type="file" id="noticeImg" accept="image/png,image/jpg,image/jpeg,image/gif">
+                    <div style="font-size: 12px; color: #888; margin-top: 5px;">或</div>
+                    <div style="margin-top: 5px; display: flex; gap: 10px; align-items: center;">
+                        <input type="file" id="browserImg" accept="image/png,image/jpg,image/jpeg,image/gif" style="margin-right: 10px;">
+                        <button type="button" id="uploadImgBtn" style="padding: 6px 12px; font-size: 14px;">上传到服务器</button>
+                    </div>
+                </div>
+                <div class="preview-box" id="imgPreviewBox">
+                    图片预览：<br>
+                    <img src="" alt="预览图" class="preview-img" id="previewImg">
+                </div>
+                <div class="success-tip" id="uploadSuccessTip" style="display: none; margin-top: 10px;">图片上传成功！</div>
+                <div class="success-tip" style="color: #dc3545; display: none; margin-top: 10px;" id="uploadErrorTip"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="localFile">选择下载文件（可选）</label>
+                <div style="margin-bottom: 10px;">
+                    <input type="file" id="localFile" accept=".zip,.rar,.exe,.apk,.txt,.patch">
+                    <div style="font-size: 12px; color: #888; margin-top: 5px;">或</div>
+                    <div style="margin-top: 5px;">
+                        <input type="text" id="remoteFileUrl" placeholder="输入远程文件URL">
+                    </div>
+                </div>
+                <div class="file-name-tip" id="fileNameTip">未选择文件</div>
+                <input type="hidden" id="downloadUrl">
+            </div>
+
+            <div class="form-group">
+                <label for="downloadText">下载链接文字（可选）</label>
+                <input type="text" id="downloadText" placeholder="例如：点击下载【XX文件】">
+            </div>
+
+            <button type="submit">添加公告</button>
+            <button type="button" id="resetBtn">清空表单</button>
+            <div class="success-tip" id="successTip">公告添加成功！</div>
+        </form>
+    </div>
+
+    <script>
+        // 核心函数：获取当前系统时间
+        function getCurrentSystemTime() {
+            const now = new Date();
+            const pad = (num) => num.toString().padStart(2, '0');
+            const formatted = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+            return formatted;
+        }
+
+        // API请求函数
+        async function fetchData(url, options = {}) {
+            try {
+                // 获取当前页面的base URL
+                const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]+$/, '');
+                // 如果url是相对路径，则添加baseUrl
+                const fullUrl = url.startsWith('http') ? url : baseUrl + url;
+                
+                const response = await fetch(fullUrl, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    ...options
+                });
+                return await response.json();
+            } catch (error) {
+                console.error('API请求失败:', error);
+                return { code: 1, msg: '网络请求失败: ' + error.message };
+            }
+        }
+
+        // ---------------------- 新增：轮播图上传逻辑（使用文件存储） ----------------------
+        const carouselImgInput = document.getElementById('carouselImg');
+        const carouselImgList = document.getElementById('carouselImgList');
+        const saveCarouselBtn = document.getElementById('saveCarouselBtn');
+        const carouselSuccessTip = document.getElementById('carouselSuccessTip');
+        let carouselImgFiles = []; // 存储选中的轮播图文件
+
+        // 从服务器获取轮播图并渲染预览
+        async function fetchAndRenderCarouselImgs() {
+            const result = await fetchData('data_manager.php?action=getData&type=serverCarouselImgs');
+            const carouselImgs = result.code === 0 ? result.data : [];
+            
+            carouselImgList.innerHTML = '';
+            
+            carouselImgs.forEach((imgUrl, index) => {
+                const imgItem = document.createElement('div');
+                imgItem.className = 'carousel-img-item';
+                imgItem.innerHTML = `
+                    <img src="${imgUrl}" class="preview-img" alt="轮播图${index+1}">
+                    <button class="delete-img-btn" data-index="${index}">×</button>
+                `;
+                carouselImgList.appendChild(imgItem);
+            });
+
+            // 绑定删除图片事件
+            document.querySelectorAll('.delete-img-btn').forEach(btn => {
+                btn.addEventListener('click', async function() {
+                    const index = parseInt(this.dataset.index);
+                    const result = await fetchData('data_manager.php?action=deleteData&type=serverCarouselImgs', {
+                        method: 'POST',
+                        body: JSON.stringify({ index: index })
+                    });
+                    
+                    if (result.code === 0) {
+                        // 删除成功，重新渲染
+                        fetchAndRenderCarouselImgs();
+                    } else {
+                        alert('删除失败: ' + result.msg);
+                    }
+                });
+            });
+        }
+
+        // 监听轮播图选择
+        carouselImgInput.addEventListener('change', async function() {
+            const files = this.files;
+            if (files.length === 0) return;
+
+            // 限制最多5张
+            if (carouselImgFiles.length + files.length > 5) {
+                alert('最多只能选择5张轮播图！');
+                return;
+            }
+
+            // 显示上传中提示
+            const originalBtnText = saveCarouselBtn.textContent;
+            saveCarouselBtn.disabled = true;
+            saveCarouselBtn.textContent = '正在上传图片...';
+
+            try {
+                // 遍历文件，逐一上传到服务器
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    const formData = new FormData();
+                    formData.append('image', file);
+                    
+                    // 获取当前页面的base URL
+                    const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]+$/, '');
+                    const response = await fetch(baseUrl + 'upload_img.php', {
+                        method: 'POST',
+                        body: formData,
+                        // 不需要设置Content-Type，浏览器会自动设置为multipart/form-data
+                    });
+                    
+                    // 检查响应状态
+                    if (!response.ok) {
+                        throw new Error('HTTP响应错误: ' + response.status + ' - ' + response.statusText);
+                    }
+                    
+                    const result = await response.json();
+                    if (result.code === 0) {
+                        // 上传成功，将返回的URL添加到轮播图列表
+                        carouselImgFiles.push(result.data.url);
+                    } else {
+                        throw new Error('上传失败: ' + result.msg);
+                    }
+                }
+            } catch (error) {
+                alert('图片上传失败: ' + error.message);
+                console.error('轮播图上传失败:', error);
+            } finally {
+                // 恢复按钮状态
+                saveCarouselBtn.disabled = false;
+                saveCarouselBtn.textContent = originalBtnText;
+            }
+        });
+
+        // 保存轮播图到服务器文件
+        saveCarouselBtn.addEventListener('click', async function() {
+            if (carouselImgFiles.length === 0) {
+                alert('请选择要上传的轮播图！');
+                return;
+            }
+
+            // 读取原有轮播图
+            const result = await fetchData('data_manager.php?action=getData&type=serverCarouselImgs');
+            const savedImgs = result.code === 0 ? result.data : [];
+            
+            // 合并新选择的轮播图（最多5张）
+            const newImgs = [...savedImgs, ...carouselImgFiles].slice(0, 5);
+            
+            // 保存到服务器
+            const saveResult = await fetchData('data_manager.php?action=saveData&type=serverCarouselImgs', {
+                method: 'POST',
+                body: JSON.stringify(newImgs)
+            });
+            
+            if (saveResult.code === 0) {
+                // 重置并提示
+                carouselImgFiles = [];
+                carouselImgInput.value = '';
+                carouselSuccessTip.style.display = 'block';
+                setTimeout(() => {
+                    carouselSuccessTip.style.display = 'none';
+                }, 2000);
+                
+                // 重新渲染预览
+                fetchAndRenderCarouselImgs();
+            } else {
+                alert('保存失败: ' + saveResult.msg);
+            }
+        });
+
+        // ---------------------- 原有公告逻辑（保持不变） ----------------------
+        const columnType = document.getElementById('columnType');
+        const imgUploadGroup = document.getElementById('imgUploadGroup');
+        columnType.addEventListener('change', function() {
+            if (this.value === 'serverNotice') {
+                imgUploadGroup.style.display = 'block';
+                document.getElementById('noticeImg').required = true;
+            } else {
+                imgUploadGroup.style.display = 'none';
+                document.getElementById('noticeImg').required = false;
+            }
+        });
+
+        const noticeImg = document.getElementById('noticeImg');
+        const browserImg = document.getElementById('browserImg');
+        const uploadImgBtn = document.getElementById('uploadImgBtn');
+        const uploadSuccessTip = document.getElementById('uploadSuccessTip');
+        const uploadErrorTip = document.getElementById('uploadErrorTip');
+        const imgPreviewBox = document.getElementById('imgPreviewBox');
+        const previewImg = document.getElementById('previewImg');
+        
+        // 本地图片选择处理
+        noticeImg.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                // 清空浏览器上传图片
+                browserImg.value = '';
+                imgPreviewBox.style.display = 'block';
+                previewImg.src = URL.createObjectURL(file);
+                this.dataset.imgUrl = URL.createObjectURL(file);
+            } else {
+                imgPreviewBox.style.display = 'none';
+                previewImg.src = '';
+                this.dataset.imgUrl = '';
+            }
+        });
+        
+        // 浏览器图片选择处理
+        browserImg.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                // 清空本地图片选择
+                noticeImg.value = '';
+                noticeImg.dataset.imgUrl = '';
+                imgPreviewBox.style.display = 'block';
+                previewImg.src = URL.createObjectURL(file);
+            } else {
+                imgPreviewBox.style.display = 'none';
+                previewImg.src = '';
+            }
+        });
+        
+        // 上传图片到服务器
+        uploadImgBtn.addEventListener('click', async function() {
+            const file = browserImg.files[0];
+            if (!file) {
+                alert('请先选择要上传的图片');
+                return;
+            }
+            
+            // 隐藏之前的提示
+            uploadSuccessTip.style.display = 'none';
+            uploadErrorTip.style.display = 'none';
+            
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+                
+                // 显示加载状态
+                uploadImgBtn.disabled = true;
+                uploadImgBtn.textContent = '上传中...';
+                
+                // 获取当前页面的base URL
+                const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]+$/, '');
+                const response = await fetch(baseUrl + 'upload_img.php', {
+                    method: 'POST',
+                    body: formData,
+                    // 不需要设置Content-Type，浏览器会自动设置为multipart/form-data
+                });
+                
+                // 检查响应状态
+                if (!response.ok) {
+                    throw new Error('HTTP响应错误: ' + response.status + ' - ' + response.statusText);
+                }
+                
+                const result = await response.json();
+                if (result.code === 0) {
+                    // 上传成功，更新图片预览和隐藏字段
+                    previewImg.src = result.data.url;
+                    imgPreviewBox.style.display = 'block';
+                    noticeImg.dataset.imgUrl = result.data.url;
+                    browserImg.value = '';
+                    uploadSuccessTip.style.display = 'block';
+                    setTimeout(() => {
+                        uploadSuccessTip.style.display = 'none';
+                    }, 2000);
+                } else {
+                    uploadErrorTip.textContent = '上传失败: ' + result.msg;
+                    uploadErrorTip.style.display = 'block';
+                    // 打印详细错误信息
+                    console.error('上传失败:', result);
+                }
+            } catch (error) {
+                uploadErrorTip.textContent = '上传失败: ' + error.message;
+                uploadErrorTip.style.display = 'block';
+                console.error('图片上传失败:', error);
+                console.error('错误详情:', error.stack);
+            } finally {
+                // 恢复按钮状态
+                uploadImgBtn.disabled = false;
+                uploadImgBtn.textContent = '上传到服务器';
+            }
+        });
+
+        // 本地文件选择处理
+        document.getElementById('localFile').addEventListener('change', function() {
+            const file = this.files[0];
+            const fileNameTip = document.getElementById('fileNameTip');
+            const downloadUrlInput = document.getElementById('downloadUrl');
+            const remoteFileUrl = document.getElementById('remoteFileUrl');
+            
+            if (file) {
+                // 清空远程文件URL
+                remoteFileUrl.value = '';
+                fileNameTip.textContent = `已选择：${file.name}（大小：${(file.size / 1024 / 1024).toFixed(2)}MB）`;
+                const fileUrl = URL.createObjectURL(file);
+                downloadUrlInput.value = fileUrl;
+            } else {
+                fileNameTip.textContent = '未选择文件';
+                downloadUrlInput.value = '';
+                // 检查远程文件URL是否有值
+                if (remoteFileUrl.value) {
+                    fileNameTip.textContent = `已选择远程文件：${remoteFileUrl.value}`;
+                    downloadUrlInput.value = remoteFileUrl.value;
+                }
+            }
+        });
+        
+        // 远程文件URL处理
+        document.getElementById('remoteFileUrl').addEventListener('input', function() {
+            const url = this.value.trim();
+            const fileNameTip = document.getElementById('fileNameTip');
+            const downloadUrlInput = document.getElementById('downloadUrl');
+            const localFile = document.getElementById('localFile');
+            
+            if (url) {
+                // 清空本地文件选择
+                localFile.value = '';
+                fileNameTip.textContent = `已选择远程文件：${url}`;
+                downloadUrlInput.value = url;
+            } else {
+                fileNameTip.textContent = '未选择文件';
+                downloadUrlInput.value = '';
+            }
+        });
+        
+        // 轮播图浏览器上传功能
+        const browserCarouselImg = document.getElementById('browserCarouselImg');
+        const uploadCarouselBtn = document.getElementById('uploadCarouselBtn');
+        const carouselUploadErrorTip = document.getElementById('carouselUploadErrorTip');
+        
+        // 上传轮播图到服务器并添加
+        uploadCarouselBtn.addEventListener('click', async function() {
+            const file = browserCarouselImg.files[0];
+            if (!file) {
+                alert('请先选择要上传的轮播图片');
+                return;
+            }
+            
+            // 隐藏之前的提示
+            carouselUploadErrorTip.style.display = 'none';
+            
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+                
+                // 显示加载状态
+                uploadCarouselBtn.disabled = true;
+                uploadCarouselBtn.textContent = '上传中...';
+                
+                // 获取当前页面的base URL
+                const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]+$/, '');
+                const response = await fetch(baseUrl + 'upload_img.php', {
+                    method: 'POST',
+                    body: formData,
+                    // 不需要设置Content-Type，浏览器会自动设置为multipart/form-data
+                });
+                
+                // 检查响应状态
+                if (!response.ok) {
+                    throw new Error('HTTP响应错误: ' + response.status + ' - ' + response.statusText);
+                }
+                
+                const result = await response.json();
+                if (result.code === 0) {
+                    // 上传成功，添加到轮播图列表
+                    carouselImgFiles.push(result.data.url);
+                    browserCarouselImg.value = '';
+                    alert('轮播图上传成功并已添加到列表');
+                } else {
+                    carouselUploadErrorTip.textContent = '上传失败: ' + result.msg;
+                    carouselUploadErrorTip.style.display = 'block';
+                    // 打印详细错误信息
+                    console.error('轮播图上传失败:', result);
+                }
+            } catch (error) {
+                carouselUploadErrorTip.textContent = '上传失败: ' + error.message;
+                carouselUploadErrorTip.style.display = 'block';
+                console.error('轮播图上传失败:', error);
+                console.error('错误详情:', error.stack);
+            } finally {
+                // 恢复按钮状态
+                uploadCarouselBtn.disabled = false;
+                uploadCarouselBtn.textContent = '上传到服务器并添加';
+            }
+        });
+
+        window.onload = function() {
+            document.getElementById('date').value = getCurrentSystemTime();
+            imgUploadGroup.style.display = 'none';
+            // 从服务器获取并渲染轮播图预览
+            fetchAndRenderCarouselImgs();
+        };
+
+        document.getElementById('announcementForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const columnTypeVal = document.getElementById('columnType').value;
+            const title = document.getElementById('title').value;
+            const date = document.getElementById('date').value;
+            const content = document.getElementById('content').value;
+            
+            // 获取下载链接（本地文件或远程URL）
+            const localFile = document.getElementById('localFile');
+            const remoteFileUrl = document.getElementById('remoteFileUrl');
+            let downloadUrl = document.getElementById('downloadUrl').value || '';
+            
+            // 检查远程文件URL
+            if (!downloadUrl && remoteFileUrl.value.trim()) {
+                downloadUrl = remoteFileUrl.value.trim();
+            }
+            
+            const downloadText = document.getElementById('downloadText').value || '';
+            
+            // 获取图片URL（本地文件或远程URL）
+            const noticeImg = document.getElementById('noticeImg');
+            let imgUrl = noticeImg.dataset.imgUrl || '';
+
+            const formattedDate = new Date(date).toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }).replace(/月|日/g, match => match === '月' ? '月' : '日 ');
+
+            const announcement = {
+                columnType: columnTypeVal,
+                columnName: document.getElementById('columnType').options[document.getElementById('columnType').selectedIndex].text,
+                title,
+                date: `发布时间：${formattedDate}`,
+                content,
+                imgUrl,
+                downloadUrl,
+                downloadText
+            };
+
+            try {
+                // 从服务器获取现有公告数据
+                const result = await fetchData('data_manager.php?action=getData&type=allAnnouncements');
+                let allAnnouncements = result.code === 0 ? result.data : {
+                    serverNotice: [],
+                    mallPatch: [],
+                    clientUpdate: [],
+                    pending1: [],
+                    pending2: []
+                };
+                
+                // 添加新公告
+                allAnnouncements[columnTypeVal].push(announcement);
+                
+                // 保存到服务器文件
+                const saveResult = await fetchData('data_manager.php?action=saveData&type=allAnnouncements', {
+                    method: 'POST',
+                    body: JSON.stringify(allAnnouncements)
+                });
+                
+                if (saveResult.code === 0) {
+                    const successTip = document.getElementById('successTip');
+                    successTip.style.display = 'block';
+                    setTimeout(() => {
+                        successTip.style.display = 'none';
+                    }, 2000);
+                    
+                    // 重置表单
+                    this.reset();
+                    document.getElementById('date').value = getCurrentSystemTime();
+                    document.getElementById('fileNameTip').textContent = '未选择文件';
+                    document.getElementById('downloadUrl').value = '';
+                    imgPreviewBox.style.display = 'none';
+                    previewImg.src = '';
+                    noticeImg.dataset.imgUrl = '';
+                    imgUploadGroup.style.display = 'none';
+                } else {
+                    alert('发布失败: ' + saveResult.msg);
+                }
+            } catch (error) {
+                console.error('发布公告失败:', error);
+                alert('发布失败，请稍后重试');
+            }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', function() {
+            document.getElementById('announcementForm').reset();
+            document.getElementById('date').value = getCurrentSystemTime();
+            document.getElementById('fileNameTip').textContent = '未选择文件';
+            document.getElementById('downloadUrl').value = '';
+            imgPreviewBox.style.display = 'none';
+            previewImg.src = '';
+            document.getElementById('noticeImg').dataset.imgUrl = '';
+            imgUploadGroup.style.display = 'none';
+            
+            // 重置新添加的浏览器上传图片和相关元素
+            document.getElementById('browserImg').value = '';
+            uploadSuccessTip.style.display = 'none';
+            uploadErrorTip.style.display = 'none';
+        });
+    </script>
+</body>
+</html>
